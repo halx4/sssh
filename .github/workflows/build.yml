@@ -1,0 +1,76 @@
+# Builds the Windows executable with build.ps1 (the same script used locally).
+# Runs only when started by hand (Actions tab → Build → Run workflow):
+#   - run on a branch: build the standalone exe and the folder build (zipped) and
+#     keep both as a workflow artifact
+#   - run on a tag like v0.2.0: also publish a GitHub Release with both attached
+#     (the tag must match __version__ in src/__init__.py)
+name: Build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Check the tag matches the app version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          $version = (python -c "import src; print(src.__version__)").Trim()
+          $tag = "${{ github.ref_name }}".TrimStart('v')
+          if ($version -ne $tag) {
+            throw "Tag v$tag does not match __version__ $version in src/__init__.py"
+          }
+
+      - name: Build
+        run: ./build.ps1
+
+      - name: Check the build output
+        run: |
+          foreach ($path in 'dist/sssh.exe', 'dist/sssh/sssh.exe') {
+            $exe = Get-Item $path
+            # helper mode must start: with a required argument missing it exits with code 2
+            $p = Start-Process $exe.FullName -ArgumentList '--proxy' -PassThru -Wait
+            if ($p.ExitCode -ne 2) { throw "$path did not start (exit code $($p.ExitCode))" }
+            Write-Host "OK $path ($([math]::Round($exe.Length / 1MB, 1)) MB)"
+          }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sssh
+          path: |
+            dist/sssh.exe
+            dist/sssh-*.zip
+          retention-days: 14
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write  # to create the release
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: sssh
+
+      - name: Publish the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ github.ref_name }}" sssh.exe sssh-*.zip \
+            --repo "${{ github.repository }}" \
+            --title "sssh ${{ github.ref_name }}" \
+            --generate-notes

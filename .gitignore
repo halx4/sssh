@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+
+# Virtual environment
+.venv/
+venv/
+
+# Build output (PyInstaller; build.ps1 passes all options, so the generated .spec is not needed)
+build/
+dist/
+*.spec
+
+# Logs
+*.log
+
+# Editors and OS
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
