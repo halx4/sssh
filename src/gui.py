@@ -168,6 +168,7 @@ class App:
         ttk.Entry(frame, textvariable=self.var_fw_source, width=12).grid(row=2, column=1, sticky="ew", padx=4)
         self.ent_fw_dest = ttk.Entry(frame, textvariable=self.var_fw_dest)
         self.ent_fw_dest.grid(row=2, column=2, sticky="ew")
+        self.ent_fw_dest.bind("<FocusIn>", lambda _e: self.root.after_idle(self._on_forward_dest_focus))
         buttons = ttk.Frame(frame)
         buttons.grid(row=2, column=3, sticky="e", padx=(4, 0))
         ttk.Button(buttons, text="Add", width=7, command=self._on_add_forward).pack(side=tk.LEFT)
@@ -411,8 +412,8 @@ class App:
         self._on_forward_source_changed()
 
     def _on_forward_source_changed(self) -> None:
-        """Mirror the listen port into the destination as localhost:<port>, the usual case,
-        until the user types a destination of their own."""
+        """Mirror the listen port into the destination as :<port>, leaving the host for the
+        user to paste in front, until the user types a destination of their own."""
         current = self.var_fw_dest.get().strip()
         if FORWARD_KINDS[self.var_fw_kind.get()] == "D":
             if current == self._fw_auto_dest:  # dynamic forwards have no destination
@@ -422,8 +423,15 @@ class App:
         if current and current != self._fw_auto_dest:
             return  # the user's own destination: leave it alone
         port = self.var_fw_source.get().strip().rsplit(":", 1)[-1]  # "127.0.0.1:8080" -> "8080"
-        self._fw_auto_dest = f"localhost:{port}" if port else ""
+        self._fw_auto_dest = f":{port}" if port else ""
         self.var_fw_dest.set(self._fw_auto_dest)
+
+    def _on_forward_dest_focus(self) -> None:
+        """With only the auto-filled ":<port>" in the destination, put the cursor before it
+        (instead of selecting it all on Tab) so a pasted host lands in front of the port."""
+        if self._fw_auto_dest and self.var_fw_dest.get() == self._fw_auto_dest:
+            self.ent_fw_dest.selection_clear()
+            self.ent_fw_dest.icursor(0)
 
     def _on_add_forward(self) -> None:
         kind = FORWARD_KINDS[self.var_fw_kind.get()]

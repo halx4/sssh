@@ -73,8 +73,9 @@ No packages need installing to run the app; it uses only the Python standard lib
 1. Choose the target, then the **SSH user** (e.g. `ubuntu`, `ec2-user`), **SSH port** (22) and
    **private key** (`.ppk`; leave empty to use Pageant or a password).
 2. Optional **port forwarding** through the SSH session: Local (`-L`), Remote (`-R`) or
-   Dynamic SOCKS (`-D`). Typing a listen port fills in `localhost:<port>` as the destination
-   until you type your own. **Remove** puts the entry back in the fields, as PuTTY does, so you
+   Dynamic SOCKS (`-D`). Typing a listen port fills in `:<port>` as the destination, with
+   the cursor in front of it so you can paste the host name (e.g. `db.internal`), until you type
+   your own. **Remove** puts the entry back in the fields, as PuTTY does, so you
    can edit it and **Add** it again.
 3. Click **Connect**. The app runs these steps and starts PuTTY; the window stays open:
    1. Check the settings (instance ID, ports, forwards)
