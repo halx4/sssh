@@ -1,8 +1,9 @@
 # Builds the Windows executable with build.ps1 (the same script used locally).
 # Runs only when started by hand (Actions tab → Build → Run workflow):
-#   - run on a branch: build the standalone exe and the folder build (zipped) and
-#     keep both as a workflow artifact
-#   - run on a tag like v0.2.0: also publish a GitHub Release with both attached
+#   - run on a branch: build the standalone exe and the folder build and keep them as two
+#     workflow artifacts, sssh-standalone and sssh-folder
+#   - run on a tag like v0.2.0: also publish a GitHub Release with sssh.exe and
+#     sssh-<version>.zip (the folder build) attached
 #     (the tag must match __version__ in src/__init__.py)
 name: Build
 
@@ -47,12 +48,20 @@ jobs:
             Write-Host "OK $path ($([math]::Round($exe.Length / 1MB, 1)) MB)"
           }
 
-      - uses: actions/upload-artifact@v4
+      # Two artifacts. GitHub zips each one for download, so the folder build is uploaded as
+      # the folder itself, not as build.ps1's zip (that would be a zip inside a zip).
+      - name: Upload the standalone exe
+        uses: actions/upload-artifact@v4
         with:
-          name: sssh
-          path: |
-            dist/sssh.exe
-            dist/sssh-*.zip
+          name: sssh-standalone
+          path: dist/sssh.exe
+          retention-days: 14
+
+      - name: Upload the folder build
+        uses: actions/upload-artifact@v4
+        with:
+          name: sssh-folder
+          path: dist/sssh/
           retention-days: 14
 
   release:
@@ -64,13 +73,24 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: sssh
+          name: sssh-standalone
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: sssh-folder
+          path: sssh
+
+      - name: Zip the folder build
+        run: |
+          version="${GITHUB_REF_NAME#v}"  # the build job checked it matches __version__
+          echo "ZIP=sssh-$version.zip" >> "$GITHUB_ENV"
+          zip -r -9 "sssh-$version.zip" sssh
 
       - name: Publish the GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "${{ github.ref_name }}" sssh.exe sssh-*.zip \
+          gh release create "${{ github.ref_name }}" sssh.exe "$ZIP" \
             --repo "${{ github.repository }}" \
             --title "sssh ${{ github.ref_name }}" \
             --generate-notes
