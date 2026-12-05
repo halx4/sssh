@@ -212,8 +212,9 @@ Notes for distributing:
 by hand: Actions tab → *Build* → **Run workflow**, then pick a branch or tag under *Use
 workflow from*.
 
-- Run on a branch: both builds (`sssh.exe` and the zipped folder build) are kept as a
-  workflow artifact (the run → *Artifacts*) for 14 days.
+- Run on a branch: the two builds are kept for 14 days as two workflow artifacts (the run →
+  *Artifacts*): **sssh-standalone** holds `sssh.exe`, and **sssh-folder** holds the folder
+  build (`sssh.exe`, `_internal` and `LICENSE`). GitHub downloads each as a zip.
 - For a release, set `__version__` in `src/__init__.py`, commit, then tag and push:
 
   ```powershell
