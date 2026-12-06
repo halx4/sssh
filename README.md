@@ -216,7 +216,8 @@ workflow from*.
 - Run on a branch: the two builds are kept for 14 days as two workflow artifacts (the run →
   *Artifacts*): **sssh-standalone** holds `sssh.exe`, and **sssh-folder** holds the folder
   build (`sssh.exe`, `_internal` and `LICENSE`). GitHub downloads each as a zip.
-- For a release, set `__version__` in `src/__init__.py`, commit, then tag and push:
+- For a release, set `__version__` in `src/__init__.py`, add an entry to `CHANGELOG.md`,
+  commit, then tag and push:
 
   ```powershell
   git tag v0.2.0
