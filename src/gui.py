@@ -12,6 +12,7 @@ import threading
 import time
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
+from tkinter import font as tkfont
 
 from . import __author__, __version__, paths, putty_sessions, winscp_sessions
 from .commands import build_proxy_command, build_putty_args, format_command_line
@@ -19,7 +20,7 @@ from .config import AppSettings, ConnectionConfig, PortForward
 from .connect import Connector, StepFailed, check_tools
 from .picker import AwsDirectory, InstancePicker
 from .ssm_tab import SsmTab
-from .tooltip import Tooltip
+from .tooltip import Tooltip, ui_scale
 
 log = logging.getLogger("sssh")
 
@@ -98,7 +99,12 @@ class App:
     def _build_ui(self) -> None:
         self.root.title(paths.APP_TITLE)
         self.root.minsize(980, 640)
-        ttk.Style().configure("Connect.TButton", font=("Segoe UI", 10, "bold"), padding=(18, 6))
+        style = ttk.Style()
+        style.configure("Connect.TButton", font=("Segoe UI", 10, "bold"), padding=(18, 6))
+        # Tk scales fonts with the screen's DPI but not Treeview rows, which then clip their
+        # text on high-DPI screens: size rows from the font itself.
+        linespace = tkfont.nametofont("TkDefaultFont").metrics("linespace")
+        style.configure("Treeview", rowheight=linespace + round(6 * ui_scale(self.root)))
 
         self.paned = paned = ttk.PanedWindow(self.root, orient=tk.HORIZONTAL)
         paned.pack(fill=tk.BOTH, expand=True, padx=8, pady=8)
@@ -144,7 +150,8 @@ class App:
 
     def _build_forwards(self, parent) -> None:
         frame = ttk.LabelFrame(parent, text="Port forwarding (through the SSH session)", padding=8)
-        frame.pack(fill=tk.X, pady=(0, 6))
+        frame.pack(fill=tk.BOTH, expand=True, pady=(0, 6))  # the table takes the window's spare height
+        frame.rowconfigure(0, weight=1)
         frame.columnconfigure(1, weight=1)
         frame.columnconfigure(2, weight=2)
 
@@ -152,8 +159,8 @@ class App:
         for col, text, width in (("kind", "Type", 130), ("source", "Listen port", 110),
                                  ("dest", "Destination host:port", 220)):
             self.tree.heading(col, text=text)
-            self.tree.column(col, width=width, stretch=col == "dest")
-        self.tree.grid(row=0, column=0, columnspan=4, sticky="ew")
+            self.tree.column(col, width=round(width * ui_scale(frame)), stretch=col == "dest")
+        self.tree.grid(row=0, column=0, columnspan=4, sticky="nsew")
 
         self.var_fw_kind = tk.StringVar(value=FORWARD_LABELS["L"])
         self.var_fw_source, self.var_fw_dest = tk.StringVar(), tk.StringVar()

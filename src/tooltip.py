@@ -1,8 +1,14 @@
-"""Hover tooltips for tkinter widgets (tkinter has none built in)."""
+"""Small tkinter helpers: hover tooltips (tkinter has none built in) and DPI scaling."""
 
 from __future__ import annotations
 
 import tkinter as tk
+
+
+def ui_scale(widget: tk.Misc) -> float:
+    """The screen's scale factor (1.0 at 96 DPI, 1.5 at 150%...), for sizes Tk gives in raw
+    pixels, such as Treeview columns, which otherwise stay small on high-DPI screens."""
+    return max(1.0, widget.winfo_fpixels("1i") / 96)
 
 
 class Tooltip:

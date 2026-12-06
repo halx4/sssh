@@ -11,6 +11,7 @@ from .config import ConnectionConfig
 from .connect import SsmShellChecks, StepFailed
 from .picker import InstancePicker
 from .ssm import Tunnel, TunnelSpec, open_shell_window
+from .tooltip import ui_scale
 
 log = logging.getLogger("sssh")
 
@@ -49,7 +50,7 @@ class SsmTab:
         for col, text, width in (("local", "Local port", 80), ("dest", "Destination", 220),
                                  ("through", "Through instance", 200), ("status", "Status", 100)):
             self.tree.heading(col, text=text)
-            self.tree.column(col, width=width, stretch=col in ("dest", "through"))
+            self.tree.column(col, width=round(width * ui_scale(frame)), stretch=col in ("dest", "through"))
         self.tree.grid(row=0, column=0, columnspan=4, sticky="nsew")
         self.tree.bind("<Double-Button-1>", lambda _e: self._on_toggle_selected())
         frame.rowconfigure(0, weight=1)
