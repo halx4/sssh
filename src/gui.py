@@ -98,7 +98,6 @@ class App:
     # ================================================================ UI layout
     def _build_ui(self) -> None:
         self.root.title(paths.APP_TITLE)
-        self.root.minsize(980, 640)
         style = ttk.Style()
         style.configure("Connect.TButton", font=("Segoe UI", 10, "bold"), padding=(18, 6))
         # Tk scales fonts with the screen's DPI but not Treeview rows, which then clip their
@@ -121,14 +120,30 @@ class App:
         notebook.add(ssh_tab, text="  SSH (PuTTY)  ")
         notebook.add(ssm_tab, text="  SSM (no key)  ")
 
+        # Packed top to bottom; when the window is too short, pack cuts the last ones first:
+        # Options may be hidden, the Connect buttons above it may not (see _min_height).
         self._build_connection(ssh_tab)
         self._build_forwards(ssh_tab)
         self._build_session(ssh_tab)
-        self._build_options(ssh_tab)
         self._build_actions(ssh_tab)
+        self._build_options(ssh_tab)
         self.ssm_tab = SsmTab(self, ssm_tab)
         self._build_bottom_bar(left)
         self._build_log(right)
+
+        self._min_height = self._compute_min_height(ssh_tab)
+        self.root.minsize(980, self._min_height)
+
+    def _compute_min_height(self, ssh_tab) -> int:
+        """The window height that still shows the SSH tab down to its Connect buttons, plus the
+        bottom bar: everything but the Options section. Measured, as it depends on the DPI."""
+        self.root.update_idletasks()
+        notebook = self.notebook
+        tabs_req = max(self.root.nametowidget(t).winfo_reqheight() for t in notebook.tabs())
+        tab_strip = notebook.winfo_reqheight() - tabs_req  # the tab headers and border
+        below_notebook = self._left_pane.winfo_reqheight() - notebook.winfo_reqheight()  # bottom bar
+        ssh_needed = ssh_tab.winfo_reqheight() - self._options_frame.winfo_reqheight() - 6  # its pady
+        return 2 * 8 + tab_strip + below_notebook + ssh_needed  # 8: the paned window's pady
 
     @staticmethod
     def _row(frame, row: int, label: str, widget, extra=None) -> None:
@@ -201,7 +216,7 @@ class App:
                         "The first connection asks you to accept the instance's host key, as PuTTY does.")
 
     def _build_options(self, parent) -> None:
-        frame = ttk.LabelFrame(parent, text="Options", padding=8)
+        self._options_frame = frame = ttk.LabelFrame(parent, text="Options", padding=8)
         frame.pack(fill=tk.X, pady=(0, 6))
         frame.columnconfigure(1, weight=1)
         self.var_putty = tk.StringVar(value=self.settings.putty_path)
@@ -255,7 +270,7 @@ class App:
 
     def _build_actions(self, parent) -> None:
         frame = ttk.Frame(parent)
-        frame.pack(fill=tk.X, pady=(4, 0))
+        frame.pack(fill=tk.X, pady=(0, 8))
         self.btn_connect = ttk.Button(frame, text="Connect", style="Connect.TButton", command=self._on_connect)
         self.btn_connect.pack(side=tk.LEFT)
         ttk.Button(frame, text="Copy PuTTY command", command=self._on_copy_command).pack(side=tk.LEFT, padx=6)
@@ -263,7 +278,8 @@ class App:
     def _build_bottom_bar(self, parent) -> None:
         """Below both tabs: tool check and the status line."""
         bar = ttk.Frame(parent)
-        bar.pack(fill=tk.X, pady=(6, 0))
+        # packed before the notebook, so a short window cuts the tab's content and not this bar
+        bar.pack(side=tk.BOTTOM, fill=tk.X, pady=(6, 0), before=self.notebook)
         self.btn_check_tools = ttk.Button(bar, text="Check tools", command=self._on_check_tools)
         self.btn_check_tools.pack(side=tk.LEFT)
         self.var_minimize = tk.BooleanVar(value=bool(self.settings.minimize_on_connect))
@@ -757,14 +773,14 @@ class App:
                 self._divider = self.paned.sashpos(0)
                 self._log_width = self._log_pane.winfo_width()
             self.paned.forget(self._log_pane)
-            self.root.minsize(self._left_pane.winfo_reqwidth() + 16, 640)
+            self.root.minsize(self._left_pane.winfo_reqwidth() + 16, self._min_height)
             if resize:
                 self.root.geometry(f"{max(self._divider + 16, self._left_pane.winfo_reqwidth() + 16)}x{height}")
         else:
             # resized: the tabs keep their current width; maximized: the divider goes back where it was
             left_width = self._left_pane.winfo_width() if resize else self._divider
             self.paned.add(self._log_pane, weight=1)
-            self.root.minsize(980, 640)
+            self.root.minsize(980, self._min_height)
             if resize:
                 log_width = self._log_width if self._log_width > 200 else 500
                 new_width = max(min(width + sash + log_width, self.root.winfo_screenwidth()), 980)
