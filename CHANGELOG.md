@@ -4,6 +4,21 @@ All notable changes to sssh are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.1.2] - 2026-12-06
+
+### Changed
+
+- SSH tab: the **Connect** and **Copy PuTTY command** buttons now sit above the Options section.
+  The window can no longer be made short enough to hide them; when space runs out, Options is
+  cut off first. The bottom bar always stays visible too.
+- SSH tab: the port forwarding table grows with the window's height, like the tunnels table on
+  the SSM tab.
+
+### Fixed
+
+- Port forwarding tables were clipped on high-DPI screens (rows cut off, column headers
+  truncated). Row heights now follow the font and column widths scale with the screen.
+
 ## [0.1.1] - 2026-12-06
 
 ### Changed
