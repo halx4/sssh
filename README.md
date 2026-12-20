@@ -88,7 +88,8 @@ No packages need installing to run the app; it uses only the Python standard lib
 
 **PuTTY saved sessions**: **Save to PuTTY** writes the connection to PuTTY's own session list
 (`HKCU\Software\SimonTatham\PuTTY\Sessions`) under exactly the name typed; an existing
-session keeps its colours, fonts and other settings. **Load from PuTTY...** fills the form
+session keeps its colours, fonts and other settings. "Warn before closing window" is always
+saved as off. **Load from PuTTY...** fills the form
 from any saved session. Saved sessions contain the AWS profile and region, so they work when
 opened straight from PuTTY.
 

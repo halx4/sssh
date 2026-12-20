@@ -79,6 +79,7 @@ def save_session(name: str, cfg: ConnectionConfig, proxy_command: str) -> None:
         "ProxyMethod": (winreg.REG_DWORD, PROXY_LOCAL_COMMAND),
         "ProxyTelnetCommand": (winreg.REG_SZ, proxy_command),
         "PortForwardings": (winreg.REG_SZ, format_registry_forwards(cfg.forwards)),
+        "WarnOnClose": (winreg.REG_DWORD, 0),  # "Warn before closing window": off
     }
     path = f"{SESSIONS_KEY}\\{munge(name)}"
     with winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER, path, 0, winreg.KEY_SET_VALUE) as key:

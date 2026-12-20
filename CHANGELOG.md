@@ -4,6 +4,15 @@ All notable changes to sssh are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- Both tabs: the **AWS profile** dropdown is now pick-only, like Region, so a profile name can
+  no longer be typed or edited by hand.
+- **Save to PuTTY** now saves the session with PuTTY's "Warn before closing window" option
+  turned off.
+
 ## [0.1.2] - 2026-12-06
 
 ### Changed
