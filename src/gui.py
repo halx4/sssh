@@ -45,6 +45,35 @@ def _on_some_monitor(x: int, y: int, width: int) -> bool:
         return True
 
 
+def _bring_to_front(root: tk.Tk) -> None:
+    """Restore a minimized window (maximized again if it was) and put it in front.
+    Windows only lets the foreground app do that: from the background a window just flashes
+    on the taskbar. Attaching to the foreground window's input for a moment lifts that limit."""
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        user32, kernel32 = ctypes.windll.user32, ctypes.windll.kernel32
+        user32.GetForegroundWindow.restype = wintypes.HWND
+        user32.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.c_void_p]
+        hwnd = user32.GetParent(root.winfo_id())  # Tk's outer (frame) window
+        foreground = user32.GetForegroundWindow()
+        other = user32.GetWindowThreadProcessId(foreground, None) if foreground else 0
+        me = kernel32.GetCurrentThreadId()
+        attached = bool(other and other != me and user32.AttachThreadInput(me, other, True))
+        try:
+            SW_RESTORE = 9
+            user32.ShowWindow(hwnd, SW_RESTORE)
+            user32.SetForegroundWindow(hwnd)
+            user32.BringWindowToTop(hwnd)
+        finally:
+            if attached:
+                user32.AttachThreadInput(me, other, False)
+    except Exception:  # noqa: BLE001 - fall back to Tk's own restore
+        root.deiconify()
+        root.lift()
+
+
 class _UiLogHandler(logging.Handler):
     """Hands log lines to the Tk thread through a queue (Tk is not thread-safe)."""
 
@@ -513,16 +542,30 @@ class App:
                 status = "Unexpected error. See the log."
             else:
                 status = f"PuTTY running for {cfg.instance_id}."
-                self.run_in_thread(self._watch_putty, process, cfg.instance_id, connector.skip_aws_checks)
-                self.call_in_ui(self.minimize_if_wanted)
+                self.call_in_ui(lambda: self.session_started(
+                    self._watch_putty, process, cfg.instance_id, connector.skip_aws_checks))
             self.call_in_ui(lambda: self._set_busy(False, status))
 
         self.run_in_thread(work)
 
-    def minimize_if_wanted(self) -> None:
-        """After a successful Connect / Start shell: get out of the way if the user asked to."""
+    def session_started(self, watch, *args) -> None:
+        """UI thread, after a successful Connect / Start shell: run watch(*args) in the background
+        until the session window closes. With "Minimize after connecting", minimize now and
+        restore when that window closes."""
+
+        def run():
+            try:
+                watch(*args)
+            finally:
+                self.call_in_ui(self._session_ended)
+
+        self.run_in_thread(run)
         if self.var_minimize.get():
             self.root.iconify()
+
+    def _session_ended(self) -> None:
+        if self.var_minimize.get() and self.root.state() == "iconic":
+            _bring_to_front(self.root)
 
     def _on_check_tools(self) -> None:
         self._save_settings()

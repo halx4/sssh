@@ -144,7 +144,7 @@ No SSH key, SSH user or `sshd` is involved.
 - **Check tools**: checks PuTTY, AWS CLI v2 and the Session Manager plugin, and shows
   whether WinSCP is installed (optional) and keeps its sites where *Save to WinSCP* writes them.
 - **Minimize after connecting**: minimizes the window once PuTTY or the shell has started
-  (not when a check fails).
+  (not when a check fails), and restores it when that PuTTY or shell window is closed.
 - **Show activity log** (or **Ctrl+L**): hides or shows the log panel. The window narrows or
   widens by the log's width, so the tabs keep their size. The log keeps recording while hidden,
   and the choice is remembered.

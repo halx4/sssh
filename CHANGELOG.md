@@ -11,6 +11,8 @@ All notable changes to sssh are listed here. The format follows
 - SSM tab: a **Skip checks before connecting** option under Shell, like the one on the SSH tab.
   When ticked, **Start shell** skips the AWS credentials and instance-online checks and opens
   the shell straight away.
+- **Minimize after connecting**: the window is now restored when the PuTTY window or SSM shell
+  window is closed.
 
 ### Changed
 

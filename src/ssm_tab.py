@@ -142,8 +142,7 @@ class SsmTab:
                 log.info("      OK  Shell window opened. If the session fails, the window stays open "
                          "with the error.", extra={"tag": "ok"})
                 status = f"Shell open for {cfg.instance_id}."
-                self.app.run_in_thread(self._watch_shell, process, cfg.instance_id)
-                self.app.call_in_ui(self.app.minimize_if_wanted)
+                self.app.call_in_ui(lambda: self.app.session_started(self._watch_shell, process, cfg.instance_id))
 
             def done():
                 self.btn_shell.configure(state="normal")
