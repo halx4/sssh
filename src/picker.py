@@ -143,7 +143,8 @@ class InstancePicker:
         self.var_profile, self.var_region = tk.StringVar(), tk.StringVar()
         self.var_instance, self.var_info = tk.StringVar(), tk.StringVar()
 
-        self.cb_profile = ttk.Combobox(frame, textvariable=self.var_profile, width=34)
+        # Profile: pick only (no typing), like Region.
+        self.cb_profile = ttk.Combobox(frame, textvariable=self.var_profile, state="readonly", width=34)
         self.cb_profile.bind("<<ComboboxSelected>>", self._on_profile_selected)
         add_row(frame, first_row, "AWS profile", self.cb_profile,
                 ttk.Button(frame, text="Refresh", width=8, command=directory.refresh_profiles))
