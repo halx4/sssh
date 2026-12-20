@@ -11,7 +11,7 @@ from .config import ConnectionConfig
 from .connect import SsmShellChecks, StepFailed
 from .picker import InstancePicker
 from .ssm import Tunnel, TunnelSpec, open_shell_window
-from .tooltip import ui_scale
+from .tooltip import Tooltip, ui_scale
 
 log = logging.getLogger("sssh")
 
@@ -41,6 +41,18 @@ class SsmTab:
             row=0, column=1, sticky="w")
         ttk.Label(frame, text="You log in as ssm-user: run 'sudo su - ubuntu' (or ec2-user) to switch user.",
                   foreground="gray").grid(row=1, column=1, sticky="w")
+        self.var_skip_checks = tk.BooleanVar(value=False)
+        skip = ttk.Checkbutton(frame, text="Skip checks before connecting",
+                               variable=self.var_skip_checks, command=app._save_settings)
+        skip.grid(row=2, column=0, columnspan=2, sticky="w", pady=(6, 0))
+        Tooltip(skip, "Start shell normally checks two things with AWS before opening the shell: that "
+                      "your AWS credentials work, and that the instance is online in SSM. Together they "
+                      "take about 5-8 seconds.\n\n"
+                      "Tick this to skip them and open the shell straight away. The quick local checks "
+                      "(settings, tools) still run.\n\n"
+                      "Downside: an expired login or a stopped instance then only shows up as an error "
+                      "in the shell window. If the reason is unclear, untick this and start the shell "
+                      "again.")
 
         # -- tunnels
         frame = ttk.LabelFrame(parent, text="Port forwarding tunnels (no SSH key needed)", padding=8)
@@ -76,6 +88,7 @@ class SsmTab:
 
     # ================================================================ settings
     def load(self, settings) -> None:
+        self.var_skip_checks.set(bool(settings.ssm_skip_aws_checks))
         target = settings.ssm_target or {}
         self.picker.set(target.get("profile", ""), target.get("region", ""), target.get("instance_id", ""))
         for data in settings.ssm_tunnels or []:
@@ -83,8 +96,9 @@ class SsmTab:
                 self._add_tunnel(TunnelSpec.from_dict(data))
 
     def store(self, settings) -> None:
+        settings.ssm_skip_aws_checks = self.var_skip_checks.get()
         profile, region = self.picker.scope()
-        settings.ssm_target = {"profile": profile, "region": region, "instance_id": self.picker.instance_id()}
+        settings.ssm_target ={"profile": profile, "region": region, "instance_id": self.picker.instance_id()}
         settings.ssm_tunnels = [t.spec.to_dict() for t in self.tunnels.values()]
 
     def active_tunnels(self) -> list[Tunnel]:
@@ -102,6 +116,7 @@ class SsmTab:
     def _on_start_shell(self) -> None:
         self.app._save_settings()
         cfg = self._target_config()
+        skip_checks = self.var_skip_checks.get()
         name = self.picker.instance_name()
         self.btn_shell.configure(state="disabled")
         self.app.var_status.set("Starting shell: running checks...")
@@ -112,7 +127,7 @@ class SsmTab:
         def work():
             status = "Ready."
             try:
-                aws = SsmShellChecks().run(cfg)
+                aws = SsmShellChecks(skip_checks).run(cfg)
                 process = open_shell_window(aws, cfg.instance_id, cfg.profile, cfg.region,
                                             f"SSM {name or cfg.instance_id}")
             except StepFailed as exc:

@@ -125,6 +125,8 @@ No SSH key, SSH user or `sshd` is involved.
   opens the SSM shell in a new terminal window. You log in as `ssm-user`; run
   `sudo su - ubuntu` (or `ec2-user`) to switch user. If the session fails, the window stays
   open so the error can be read.
+  - **Skip checks before connecting** skips the credentials and instance-online checks
+    (about 5-8 seconds), as on the SSH tab. Problems then only show in the shell window.
 - **Port forwarding tunnels** run in the background: `localhost:<local port>` goes to
   `<remote port>` on the instance or, if a **remote host** is given, to
   `<remote host>:<remote port>` reached through the instance (for example an RDS database).

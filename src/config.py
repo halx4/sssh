@@ -188,6 +188,7 @@ class AppSettings:
     skip_aws_checks: bool = False  # Connect: skip the credentials / instance-online checks
     window: dict = field(default_factory=dict)  # geometry, maximized, divider position, tab
     last_connection: dict = field(default_factory=dict)
+    ssm_skip_aws_checks: bool = False  # SSM tab, Start shell: skip the same checks
     ssm_target: dict = field(default_factory=dict)  # SSM tab: profile, region, instance_id
     ssm_tunnels: list = field(default_factory=list)  # SSM tab: saved tunnel definitions
 

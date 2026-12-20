@@ -214,8 +214,10 @@ class Connector:
     def _detail(self, message: str, *args) -> None:
         log.info("          " + message, *args)
 
+    SKIP_SETTING = "Options > Skip checks before connecting"  # where the user turns the skipping off
+
     def _skipped(self) -> None:
-        log.info("      SKIPPED  (Options > Skip checks before connecting)")
+        log.info("      SKIPPED  (%s)", self.SKIP_SETTING)
 
     def _warn(self, message: str, *args) -> None:
         log.warning("      WARNING  " + message, *args)
@@ -371,9 +373,10 @@ class SsmShellChecks(Connector):
         "Check AWS credentials",
         "Check the instance is online in SSM",
     ]
+    SKIP_SETTING = "SSM tab > Shell > Skip checks before connecting"
 
-    def __init__(self):
-        super().__init__("", "aws")
+    def __init__(self, skip_aws_checks: bool = False):
+        super().__init__("", "aws", skip_aws_checks)
 
     def run(self, cfg: ConnectionConfig) -> str:  # type: ignore[override]
         """Returns the path of aws.exe to start the session with."""
@@ -388,7 +391,13 @@ class SsmShellChecks(Connector):
         self._step(2)
         aws, _plugin = self._find_aws_tools()
         self._step(3)
-        self._check_credentials(aws, cfg)
+        if self.skip_aws_checks:
+            self._skipped()
+        else:
+            self._check_credentials(aws, cfg)
         self._step(4)
-        self._check_instance(aws, cfg)
+        if self.skip_aws_checks:
+            self._skipped()
+        else:
+            self._check_instance(aws, cfg)
         return aws

@@ -6,6 +6,12 @@ All notable changes to sssh are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- SSM tab: a **Skip checks before connecting** option under Shell, like the one on the SSH tab.
+  When ticked, **Start shell** skips the AWS credentials and instance-online checks and opens
+  the shell straight away.
+
 ### Changed
 
 - Both tabs: the **AWS profile** dropdown is now pick-only, like Region, so a profile name can
